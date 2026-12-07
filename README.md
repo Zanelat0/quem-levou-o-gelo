@@ -2,7 +2,7 @@
 
 PWA em português para combinar contribuições de uma festa. O organizador monta a geladeira, cada convidado assume uma quantidade e confirma o que chegou com foto. A interface usa React, TypeScript, Vite, Tailwind e Vite PWA. O backend usa Firestore, Cloud Functions e Cloud Storage.
 
-[Prévia gratuita no Firebase Hosting](https://quem-levou-o-gelo.web.app) · [Repositório do trabalho](https://github.com/Zanelat0/quem-levou-o-gelo)
+[Prévia gratuita no Firebase Hosting](https://quem-levou-o-gelo.web.app) · [Repositório do trabalho](https://github.com/Zanelat0/quem-levou-o-gelo) · [Guia de instalação no iPhone e Android](https://quem-levou-o-gelo.web.app/instalar)
 
 ## Material do trabalho
 
@@ -42,6 +42,13 @@ O projeto `quem-levou-o-gelo` foi criado sem ativar cobrança. `firebase.preview
 
 O banco cria os documentos no primeiro uso. As regras versionadas substituem a política SQL do briefing, e a transação do Firestore substitui a RPC que arbitra o último saldo. O service worker guarda arquivos do app e não intercepta dados da API. O decodificador HEIC é carregado somente quando necessário.
 
+### Hospedagem do frontend na Vercel
+
+1. Em uma conta habilitada, use [Importar na Vercel](https://vercel.com/new/import?s=https%3A%2F%2Fgithub.com%2FZanelat0%2Fquem-levou-o-gelo) para importar o repositório público.
+2. Mantenha o preset Vite, o comando `npm run build` e a saída `dist`. O arquivo `vercel.json` já configura o roteamento para a instalação, a página de exemplo e os links de festa.
+3. Para reproduzir a prévia conectada ao projeto Firebase, adicione `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` e `VITE_FIREBASE_API_KEY` conforme o passo acima, mais `VITE_FIREBASE_READONLY=true`. Com essas configurações, a versão publicada é uma prévia.
+4. Depois de publicar, abra `/instalar` no endereço da Vercel e confira as opções iPhone e Android. O backend completo continua no Firebase.
+
 ## Verificação
 
 Com os emuladores ligados, execute `npm run test:firebase` e `node scripts/browser-check.mjs`. O segundo comando usa Chrome instalado e gera capturas em `docs/evidencias`. O exemplo público usa dados fictícios. Use dados próprios e autorização antes de incluir fotos reais em eventos compartilhados.
@@ -55,6 +62,13 @@ Verificações realizadas: build local e da prévia, 10 reservas simultâneas pa
 - [ ] Registrar uma entrega em um aparelho e conferir no outro sem recarregar.
 - [ ] Testar foto tirada na hora, foto da galeria e arquivo HEIC do iPhone.
 - [ ] Testar o link público e o link secreto em outro dispositivo.
+
+### Como instalar o PWA
+
+Abra o [guia online](https://quem-levou-o-gelo.web.app/instalar) e selecione o aparelho.
+
+- **iPhone:** abra no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Se aparecer, ative Abrir como App Web, confirme em Adicionar e abra pelo ícone.
+- **Android:** abra no Chrome, use Instalar app quando o botão aparecer ou abra o menu ⋮ e escolha Instalar app ou Adicionar à tela inicial. Confirme e abra pelo ícone.
 
 ### Roteiro de demonstração
 

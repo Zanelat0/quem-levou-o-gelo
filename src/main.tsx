@@ -281,6 +281,18 @@ function Board({ offline }: { offline: boolean }) {
 }
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+function InstallGuide({ prompt, run }: { prompt?: InstallEvent; run: () => void }) {
+  const [device, setDevice] = useState<'ios' | 'android'>(platform === 'ios' ? 'ios' : 'android');
+  return <div className="stack">
+    <div className="actions" role="group" aria-label="Escolher aparelho">
+      <Button type="button" className={device === 'ios' ? 'ink-button' : 'secondary'} aria-pressed={device === 'ios'} onClick={() => setDevice('ios')}>iPhone</Button>
+      <Button type="button" className={device === 'android' ? 'ink-button' : 'secondary'} aria-pressed={device === 'android'} onClick={() => setDevice('android')}>Android</Button>
+    </div>
+    <ol className="steps">{installation[device].map((step) => <li key={step}>{step}</li>)}</ol>
+    {device === 'android' && prompt && platform !== 'ios' && <Button onClick={run}>Instalar app <Smartphone size={18} /></Button>}
+  </div>;
+}
+
 function App() {
   const [create, setCreate] = useState(false);
   const [install, setInstall] = useState(false);
@@ -304,6 +316,12 @@ function App() {
       window.removeEventListener('appinstalled', installed);
     };
   }, []);
+  const runInstall = () => {
+    if (!prompt) return;
+    const offer = prompt;
+    setPrompt(undefined);
+    void offer.prompt().then(() => offer.userChoice).then(({ outcome }) => { if (outcome === 'accepted') setInstall(false); }).catch(() => {});
+  };
   return <>
     <header className="site-header"><div className="wrap header-inner">
       <a href="/" className="brand"><Snowflake size={24} strokeWidth={2.5} /> <span>Quem Levou o Gelo?</span></a>
@@ -312,12 +330,14 @@ function App() {
     {offline && <p className="offline" role="status">Sem internet. Reconecte para atualizar a geladeira e enviar alterações.</p>}
     {urlId || demo ? <Board offline={offline} /> : location.pathname === '/' ?
       <main>{standalone && /^[a-f0-9]{32}$/.test(lastEvent) && <a className="recent" href={eventLink(lastEvent)}>Reabrir minha última geladeira <ArrowUpRight size={17} /></a>}<Home create={() => setCreate(true)} /></main> :
+      location.pathname.replace(/\/$/, '') === '/instalar' ?
+        <main className="wrap board-section install-page"><a className="text-button" href="/"><ArrowLeft size={17} /> Voltar ao início</a><h1 className="page-title">Instalar no celular</h1><InstallGuide prompt={standalone ? undefined : prompt} run={runInstall} /></main> :
       <main className="wrap board-section"><h1 className="page-title">Link não encontrado</h1><a className="text-button" href="/"><ArrowLeft size={17} /> Voltar ao início</a></main>}
     <footer className="wrap site-footer"><span><IceCreamBowl size={16} /> Quem Levou o Gelo?</span><span>Convide a turma pelo link. Sem cadastro.</span></footer>
     {create && <Create close={() => setCreate(false)} offline={offline} />}
     {install && <Modal title="Instalar no celular" close={() => setInstall(false)}>
-      {prompt && platform !== 'ios' ? <Button onClick={() => { const offer = prompt; setPrompt(undefined); void offer.prompt().then(() => offer.userChoice).then(({ outcome }) => { if (outcome === 'accepted') setInstall(false); }).catch(() => {}); }}>Instalar app <Smartphone size={18} /></Button> :
-        <ol className="steps">{installation[platform].map((step) => <li key={step}>{step}</li>)}</ol>}
+      <InstallGuide prompt={prompt} run={runInstall} />
+      <a className="text-button" href="/instalar">Abrir página de instalação <ArrowUpRight size={16} /></a>
     </Modal>}
   </>;
 }

@@ -5,8 +5,10 @@ dist/
 .firebase/
 .firebase-cli/
 .firebaserc
+.vercel/
 firebase-debug*.log
 *-debug.log
 .local/
+outputs/
 test-results/
 playwright-report/
