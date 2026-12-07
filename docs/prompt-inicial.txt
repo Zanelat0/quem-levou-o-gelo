@@ -1,0 +1,72 @@
+Crie "Quem Levou o Gelo?", um PWA em português do Brasil para organizar o que cada pessoa vai levar para uma festa. Prioridade: mobile-first, simples de usar por convidados que nunca viram o app, sem cadastro.
+
+## Conceito visual
+A tela principal parece uma geladeira com ímãs. Cada item é um cartão preso por um ímã. Quando há foto de entrega, a mais recente aparece no cartão como uma Polaroid levemente inclinada. O mural de entregas lembra fotos compartilhadas do Locket. Estética calorosa e lúdica, tipografia manuscrita só em títulos e legendas, legibilidade total no resto. Defina estados de vazio, carregando, erro e "item completo".
+
+## Stack (use exatamente esta)
+- Frontend: React + Vite + TypeScript + Tailwind, com vite-plugin-pwa.
+- Backend: Supabase (Postgres, Storage, Realtime). Sem servidor próprio.
+- Deploy: Vercel ou Netlify (HTTPS automático).
+- Todas as chaves em variáveis de ambiente; entregue `.env.example`.
+
+## Escopo do MVP: exatamente 3 funcionalidades
+Qualquer coisa além disso fica fora. Recursos de apoio (mural, tempo real, instalação) existem só para servir estas três.
+
+### 1. Montar a geladeira
+- O organizador informa nome do evento, data e local (opcional), e cadastra itens com nome e quantidade necessária (com unidade livre: "sacos", "kg", "unidades").
+- Ao criar, o sistema gera dois links: **link do convidado** (público) e **link de administração** (com token secreto longo, mostrado uma única vez com aviso para guardar).
+- Com o link de administração, o organizador pode adicionar, editar e remover itens. Reduzir a quantidade abaixo do já prometido deve ser bloqueado com mensagem clara.
+- Botão de compartilhar usando Web Share API, com fallback para copiar link.
+
+### 2. Assumir um item
+- Convidado abre o link, informa o nome (guardado no aparelho para não pedir de novo) e escolhe a quantidade que vai levar.
+- Cada cartão mostra: necessário, prometido, já entregue e falta prometer, com barra de progresso.
+- **Concorrência:** a validação deve ser feita no banco, em uma função SQL atômica (RPC) com bloqueio de linha (`SELECT ... FOR UPDATE`) que rejeita reservas acima do saldo. Não confie na validação do cliente. Se duas pessoas reservarem ao mesmo tempo, a segunda recebe mensagem amigável ("Alguém acabou de pegar parte disso. Restam X.") e a tela atualiza.
+- O convidado pode cancelar ou reduzir a própria reserva enquanto não houver entrega registrada nela.
+- Várias reservas da mesma pessoa no mesmo item somam e aparecem como uma só.
+
+### 3. Confirmar a entrega com foto
+- O convidado abre a própria reserva e toca em "Cheguei com isso": tira foto ou escolhe da galeria (`<input type="file" accept="image/*">`, que abre câmera/galeria no iOS e no Android).
+- Entrega pode ser parcial: ele informa a quantidade entregue (até o prometido).
+- Antes do upload, redimensione e comprima a imagem no cliente (lado maior 1600 px, JPEG ~0,8), corrija a orientação EXIF e aceite HEIC do iPhone. Limite de 5 MB após compressão. Mostre progresso e permita tentar de novo em caso de falha.
+- A entrega gera legenda automática, com plural correto: "A Júlia trouxe 2 sacos de gelo".
+- A foto aparece no mural do evento e na Polaroid do cartão do item (a mais recente em destaque).
+- A tela mostra separadamente **Prometido** e **Já chegou**.
+- Atualização em tempo real via Supabase Realtime: ao registrar uma entrega em um aparelho, ela aparece nos outros sem recarregar. Se o Realtime falhar, faça polling a cada 10 s como fallback.
+
+## Modelo de dados e segurança
+- Tabelas: `events`, `items`, `pledges` (reservas), `deliveries` (entregas, com `photo_path`).
+- RLS ativado em todas as tabelas. Leitura pública apenas por `event_id` conhecido. Escritas só por RPCs que validam regras; o token de administração é verificado no banco (guarde só o hash).
+- Bucket de fotos com limite de tamanho e tipos permitidos (jpeg/png/webp), nomes de arquivo aleatórios, sem listagem pública do bucket.
+- Rate limit básico nas RPCs de escrita. Aviso visível: "As fotos ficam visíveis para quem tiver o link do evento".
+
+## PWA
+- `manifest.webmanifest` com `name`, `short_name`, `start_url`, `scope`, `display: standalone`, `theme_color`, `background_color`, e ícones próprios 192 e 512 px (inclua versão maskable).
+- `apple-touch-icon` 180 px e metas para iOS (`apple-mobile-web-app-capable`, `apple-mobile-web-app-title`), porque o iOS não usa os ícones do manifest.
+- Service worker mínimo (cache do shell do app). Não cacheie chamadas de dados ou fotos de forma que mostre informação velha. Se estiver offline, mostre aviso claro e bloqueie ações de escrita.
+- Os links do evento devem abrir corretamente quando o app instalado é iniciado a partir do ícone (trate `start_url` e deep links de evento).
+- Botão e tela "Instalar no celular": detecte a plataforma e mostre só as instruções dela, em texto fácil de editar num único arquivo de conteúdo.
+  - iPhone: Safari → Compartilhar → Adicionar à Tela de Início → ativar "Abrir como App Web", se aparecer → Adicionar.
+  - Android (Chrome): se o evento `beforeinstallprompt` estiver disponível, mostre botão que dispara o convite de instalação; senão, instrução manual: menu ⋮ → Instalar app ou Adicionar à tela inicial.
+  - Esconda o botão se o app já estiver rodando em modo standalone.
+- Referências: Safari iPhone https://support.apple.com/en-lamr/guide/iphone/iphea86e5236/ios · Chrome Android https://support.google.com/chrome/answer/9658361?hl=pt-BR · Critérios de instalação https://web.dev/articles/install-criteria
+
+## Fora do escopo (não implemente)
+Login/contas, pagamentos, notificações push, chat, comentários, múltiplos organizadores, edição de fotos, dark mode.
+
+## Verificação em duas partes
+
+**O que você (agente) deve verificar e relatar:**
+- Build sem erros, e Lighthouse PWA/installability sem falhas críticas.
+- Manifest, ícones, service worker e HTTPS válidos no ambiente publicado.
+- Teste automatizado da RPC de reserva: 10 requisições simultâneas disputando o último saldo, apenas as válidas passam e o total prometido nunca ultrapassa o necessário.
+- Upload de uma foto grande (>8 MB) é comprimido e salvo.
+- Dois navegadores abertos: uma entrega registrada em um aparece no outro sem recarregar.
+
+**Checklist manual para mim (não declare como feito):**
+- Instalar em um iPhone (Safari) e em um Android (Chrome).
+- Abrir pelo ícone nos dois, registrar uma entrega com foto em um e ver no outro sem recarregar.
+- Testar com foto tirada na hora e com foto da galeria (incluindo HEIC no iPhone).
+
+## Entregáveis
+Código, README em português com passo a passo para criar o projeto no Supabase (migrations SQL incluídas), configurar variáveis e fazer deploy, e a lista da verificação manual acima.

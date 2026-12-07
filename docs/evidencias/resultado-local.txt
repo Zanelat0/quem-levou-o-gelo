@@ -1,0 +1,3 @@
+Criação, dois links, reserva, atualização em outro navegador e proteção de quantidade.
+Foto sintética de 10159335 bytes convertida em JPEG de 669859 bytes com lado máximo de 1600 px. O mural atualizou em outro contexto sem recarga.
+Manifesto, ícones, registro do service worker e escrita bloqueada offline.

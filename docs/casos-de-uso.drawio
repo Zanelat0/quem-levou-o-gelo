@@ -1,0 +1,24 @@
+<mxfile host="app.diagrams.net"><diagram name="Casos de uso"><mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" page="1" pageWidth="1100" pageHeight="740"><root>
+<mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="system" value="Quem Levou o Gelo?" style="rounded=1;verticalAlign=top;spacingTop=12;fillColor=#F7EDDB;strokeColor=#45266A;fontSize=19;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="210" y="36" width="705" height="660" as="geometry"/></mxCell>
+<mxCell id="org" value="Organizador" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;strokeColor=#45266A;fontSize=15;" vertex="1" parent="1"><mxGeometry x="83" y="135" width="55" height="85" as="geometry"/></mxCell>
+<mxCell id="guest" value="Convidado" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;strokeColor=#45266A;fontSize=15;" vertex="1" parent="1"><mxGeometry x="83" y="401" width="55" height="85" as="geometry"/></mxCell>
+<mxCell id="create" value="Montar a geladeira" style="ellipse;whiteSpace=wrap;fillColor=#FAE4A0;strokeColor=#45266A;fontStyle=1;fontSize=15;" vertex="1" parent="1"><mxGeometry x="265" y="107" width="213" height="74" as="geometry"/></mxCell>
+<mxCell id="take" value="Assumir um item" style="ellipse;whiteSpace=wrap;fillColor=#F4C4D8;strokeColor=#45266A;fontStyle=1;fontSize=15;" vertex="1" parent="1"><mxGeometry x="265" y="305" width="213" height="74" as="geometry"/></mxCell>
+<mxCell id="deliver" value="Confirmar entrega com foto" style="ellipse;whiteSpace=wrap;fillColor=#DFDFAC;strokeColor=#45266A;fontStyle=1;fontSize=15;" vertex="1" parent="1"><mxGeometry x="265" y="505" width="213" height="74" as="geometry"/></mxCell>
+<mxCell id="links" value="Cadastrar itens e gerar links" style="ellipse;whiteSpace=wrap;strokeColor=#45266A;fillColor=#ffffff;" vertex="1" parent="1"><mxGeometry x="660" y="89" width="213" height="61" as="geometry"/></mxCell>
+<mxCell id="edit" value="Editar lista com link secreto" style="ellipse;whiteSpace=wrap;strokeColor=#45266A;fillColor=#ffffff;" vertex="1" parent="1"><mxGeometry x="660" y="177" width="213" height="61" as="geometry"/></mxCell>
+<mxCell id="saldo" value="Validar saldo do item" style="ellipse;whiteSpace=wrap;strokeColor=#45266A;fillColor=#ffffff;" vertex="1" parent="1"><mxGeometry x="660" y="286" width="213" height="61" as="geometry"/></mxCell>
+<mxCell id="reduce" value="Reduzir ou cancelar reserva" style="ellipse;whiteSpace=wrap;strokeColor=#45266A;fillColor=#ffffff;" vertex="1" parent="1"><mxGeometry x="660" y="375" width="213" height="61" as="geometry"/></mxCell>
+<mxCell id="pic" value="Anexar foto" style="ellipse;whiteSpace=wrap;strokeColor=#45266A;fillColor=#ffffff;" vertex="1" parent="1"><mxGeometry x="660" y="489" width="213" height="61" as="geometry"/></mxCell>
+<mxCell id="balance" value="Validar saldo da reserva" style="ellipse;whiteSpace=wrap;strokeColor=#45266A;fillColor=#ffffff;" vertex="1" parent="1"><mxGeometry x="660" y="577" width="213" height="61" as="geometry"/></mxCell>
+<mxCell id="e1" style="endArrow=none;strokeColor=#45266A;" source="org" target="create" edge="1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e2" style="endArrow=none;strokeColor=#45266A;" source="guest" target="take" edge="1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e3" style="endArrow=none;strokeColor=#45266A;" source="guest" target="deliver" edge="1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e4" value="«include»" style="dashed=1;endArrow=open;labelBackgroundColor=#F7EDDB;" source="create" target="links" edge="1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e5" value="«extend»" style="dashed=1;endArrow=open;labelBackgroundColor=#F7EDDB;" source="edit" target="create" edge="1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e6" value="«include»" style="dashed=1;endArrow=open;labelBackgroundColor=#F7EDDB;" source="take" target="saldo" edge="1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e7" value="«extend»" style="dashed=1;endArrow=open;labelBackgroundColor=#F7EDDB;" source="reduce" target="take" edge="1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e8" value="«include»" style="dashed=1;endArrow=open;labelBackgroundColor=#F7EDDB;" source="deliver" target="pic" edge="1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="e9" value="«include»" style="dashed=1;endArrow=open;labelBackgroundColor=#F7EDDB;" source="deliver" target="balance" edge="1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram></mxfile>
