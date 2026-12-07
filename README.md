@@ -2,6 +2,8 @@
 
 PWA em português para combinar contribuições de uma festa. O organizador monta a geladeira, cada convidado assume uma quantidade e confirma o que chegou com foto. A interface usa React, TypeScript, Vite, Tailwind e Vite PWA. O backend usa Firestore, Cloud Functions e Cloud Storage.
 
+[Prévia gratuita no Firebase Hosting](https://quem-levou-o-gelo.web.app) · [Repositório do trabalho](https://github.com/Zanelat0/quem-levou-o-gelo)
+
 ## Material do trabalho
 
 - [Ficha de projeto e modelagem](docs/Modelagem.md)
@@ -43,6 +45,8 @@ O banco cria os documentos no primeiro uso. As regras versionadas substituem a p
 ## Verificação
 
 Com os emuladores ligados, execute `npm run test:firebase` e `node scripts/browser-check.mjs`. O segundo comando usa Chrome instalado e gera capturas em `docs/evidencias`. O exemplo público usa dados fictícios. Use dados próprios e autorização antes de incluir fotos reais em eventos compartilhados.
+
+Verificações realizadas: build local e da prévia, 10 reservas simultâneas para a última unidade com 1 aceitação, entrega parcial com foto de 10.159.335 bytes reduzida a 669.859 bytes, atualização em dois contextos do Chrome, bloqueio de escrita offline e testes do manifesto, ícones e service worker no Firebase Hosting via HTTPS. O Lighthouse 11.7.1 deu 100/100 na categoria PWA tanto localmente quanto na prévia publicada. Os testes manuais em aparelhos reais seguem abaixo. No Firestore publicado, a listagem anônima de eventos retornou 403 e a leitura de um ID válido inexistente retornou 404.
 
 ### Checklist em aparelhos reais
 
