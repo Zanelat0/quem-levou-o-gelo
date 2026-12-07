@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function eventLink(id) { return id.matches('^[a-f0-9]{32}$'); }
+    match /events/{eventId} {
+      allow get: if eventLink(eventId);
+      match /items/{itemId} {
+        allow read: if eventLink(eventId) && exists(/databases/$(database)/documents/events/$(eventId));
+      }
+      match /deliveries/{deliveryId} {
+        allow read: if eventLink(eventId) && exists(/databases/$(database)/documents/events/$(eventId));
+      }
+    }
+  }
+}

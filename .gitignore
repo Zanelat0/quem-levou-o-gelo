@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env*
+!.env.example
+.firebase/
+.firebase-cli/
+.firebaserc
+firebase-debug*.log
+*-debug.log
+.local/
+test-results/
+playwright-report/
