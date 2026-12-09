@@ -2,7 +2,7 @@
 
 PWA em português para combinar contribuições de uma festa. O organizador monta a geladeira, cada convidado assume uma quantidade e confirma o que chegou com foto. A interface usa React, TypeScript, Vite, Tailwind e Vite PWA. O backend usa Firestore, Cloud Functions e Cloud Storage.
 
-[Prévia gratuita no Firebase Hosting](https://quem-levou-o-gelo.web.app) · [Repositório do trabalho](https://github.com/Zanelat0/quem-levou-o-gelo) · [Guia de instalação no iPhone e Android](https://quem-levou-o-gelo.web.app/instalar)
+[Versão oficial na Vercel](https://quem-levou-o-gelo.vercel.app) · [Repositório do trabalho](https://github.com/Zanelat0/quem-levou-o-gelo) · [Guia de instalação no iPhone e Android](https://quem-levou-o-gelo.vercel.app/instalar)
 
 ## Material do trabalho
 
@@ -32,28 +32,9 @@ Abra [localhost:5000](http://127.0.0.1:5000). O prefixo `demo-` mantém os dados
 
 ## Projeto Firebase e publicação
 
-O projeto `quem-levou-o-gelo` foi criado sem ativar cobrança. `firebase.preview.json` publica o exemplo e os formulários no Hosting gratuito. A configuração completa `firebase.json` também publica as funções e as regras. O uso real com convidados e fotos depende de um projeto Blaze autorizado. [Cloud Storage](https://firebase.google.com/docs/storage/faq-and-troubleshooting) · [Cloud Functions](https://firebase.google.com/docs/functions/)
+A versão oficial usa a Vercel para a interface e a API. O Firestore no plano Spark armazena eventos, reservas e fotos. O limite da foto em produção é de 3 MB após compressão. O Firebase Hosting mantém uma prévia separada.
 
-1. Abra o projeto no [Console Firebase](https://console.firebase.google.com/project/quem-levou-o-gelo/overview). Para produção completa, selecione um projeto que já tenha Blaze, configure Firestore em modo nativo e crie o bucket padrão do Cloud Storage.
-2. Registre um app da Web. Use `npx firebase-tools@latest apps:sdkconfig WEB APP_ID --project PROJECT_ID` para obter a configuração. Copie `.env.example` para `.env.local` e preencha a chave web, app ID e projeto. A chave web identifica o projeto e o acesso aos dados é controlado pelas regras, não pela ocultação dessa chave. Mantenha o modo emulador desligado.
-3. Se necessário, configure `GELO_STORAGE_BUCKET` em `functions/.env.PROJECT_ID` com o nome do bucket, sem `gs://`. As funções usam a identidade do ambiente Google e não precisam de chave privada local.
-4. Rode `npm ci` e `npm ci --prefix functions`. Para a prévia Spark use `VITE_FIREBASE_READONLY=true`, rode `npm run build -- --outDir .local/preview-dist` e publique com `npx firebase-tools@latest deploy --only hosting --project PROJECT_ID --config firebase.preview.json`. Para o app completo use `VITE_FIREBASE_READONLY=false`, rode `npm run build` e publique com `npx firebase-tools@latest deploy --only firestore:rules,storage,functions,hosting --project PROJECT_ID`.
-5. Para produção com muito uso, habilite TTL para `expiresAt` nos grupos `receipts` e `rateLimits`. Sessões são identificadas localmente por um token aleatório. O token de administração fica no fragmento do link e só o hash é persistido.
-
-O banco cria os documentos no primeiro uso. As regras versionadas substituem a política SQL do briefing, e a transação do Firestore substitui a RPC que arbitra o último saldo. O service worker guarda arquivos do app e não intercepta dados da API. O decodificador HEIC é carregado somente quando necessário.
-
-### Hospedagem do frontend na Vercel
-
-1. Em uma conta habilitada, use [Importar na Vercel](https://vercel.com/new/import?s=https%3A%2F%2Fgithub.com%2FZanelat0%2Fquem-levou-o-gelo) para importar o repositório público.
-2. Mantenha o preset Vite, o comando `npm run build` e a saída `dist`. O arquivo `vercel.json` já configura o roteamento para a instalação, a página de exemplo e os links de festa.
-3. Para reproduzir a prévia conectada ao projeto Firebase, adicione `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` e `VITE_FIREBASE_API_KEY` conforme o passo acima, mais `VITE_FIREBASE_READONLY=true`. Com essas configurações, a versão publicada é uma prévia.
-4. Depois de publicar, abra `/instalar` no endereço da Vercel e confira as opções iPhone e Android. O backend completo continua no Firebase.
-
-## Verificação
-
-Com os emuladores ligados, execute `npm run test:firebase` e `node scripts/browser-check.mjs`. O segundo comando usa Chrome instalado e gera capturas em `docs/evidencias`. O exemplo público usa dados fictícios. Use dados próprios e autorização antes de incluir fotos reais em eventos compartilhados.
-
-Verificações realizadas: build local e da prévia, 10 reservas simultâneas para a última unidade com 1 aceitação, entrega parcial com foto de 10.159.335 bytes reduzida a 669.859 bytes, atualização em dois contextos do Chrome, bloqueio de escrita offline e testes do manifesto, ícones e service worker no Firebase Hosting via HTTPS. O Lighthouse 11.7.1 deu 100/100 na categoria PWA tanto localmente quanto na prévia publicada. Os testes manuais em aparelhos reais seguem abaixo. No Firestore publicado, a listagem anônima de eventos retornou 403 e a leitura de um ID válido inexistente retornou 404.
+Para reproduzir a produção, importe o repositório na Vercel e configure `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_API_KEY` e `VITE_FIREBASE_READONLY=false` no ambiente Production. Salve o JSON da conta de serviço em `GELO_FIREBASE_SERVICE_ACCOUNT` como segredo de produção. Publique com `vercel deploy --prod`. Use as regras de Firestore do repositório.
 
 ### Checklist em aparelhos reais
 
@@ -65,7 +46,7 @@ Verificações realizadas: build local e da prévia, 10 reservas simultâneas pa
 
 ### Como instalar o PWA
 
-Abra o [guia online](https://quem-levou-o-gelo.web.app/instalar) e selecione o aparelho.
+Abra o [guia online](https://quem-levou-o-gelo.vercel.app/instalar) e selecione o aparelho.
 
 - **iPhone:** abra no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Se aparecer, ative Abrir como App Web, confirme em Adicionar e abra pelo ícone.
 - **Android:** abra no Chrome, use Instalar app quando o botão aparecer ou abra o menu ⋮ e escolha Instalar app ou Adicionar à tela inicial. Confirme e abra pelo ícone.

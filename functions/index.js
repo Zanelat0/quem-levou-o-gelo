@@ -1,13 +1,14 @@
 const { onRequest } = require('firebase-functions/v2/https');
-const { initializeApp } = require('firebase-admin/app');
+const { initializeApp, cert } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const { getStorage } = require('firebase-admin/storage');
 const { createHash, randomBytes, timingSafeEqual } = require('node:crypto');
 const sharp = require('sharp');
 
-initializeApp();
+const credentials = process.env.GELO_FIREBASE_SERVICE_ACCOUNT;
+initializeApp(credentials ? { credential: cert(JSON.parse(credentials)) } : undefined);
 const db = getFirestore();
-const MAX_PHOTO = 5 * 1024 * 1024;
+const MAX_PHOTO = 3 * 1024 * 1024;
 const MAX_ITEMS = 40;
 const idPattern = /^[a-f0-9]{32}$/;
 const tokenPattern = /^[a-f0-9]{64}$/;
@@ -40,9 +41,9 @@ function itemInput(data) {
   };
 }
 function caps(req) {
-  const guest = req.get('X-Gelo-Guest');
+  const guest = req.headers['x-gelo-guest'];
   if (!valid(guest, tokenPattern)) fail(400, 'Atualize a página para recuperar sua identificação.');
-  return { guest: hash(guest), admin: req.get('X-Gelo-Admin') };
+  return { guest: hash(guest), admin: req.headers['x-gelo-admin'] };
 }
 function assertAdmin(value, stored) {
   if (!valid(value, tokenPattern) || !stored ||
@@ -192,7 +193,7 @@ async function deliver(eventId, itemId, caps, body) {
   if (!mine || quantity > mine.quantity - mine.delivered) fail(409, 'A quantidade excede o que falta entregar.');
   const photo = body.photo;
   if (typeof photo !== 'string' || photo.length > Math.ceil(MAX_PHOTO / 3) * 4) {
-    fail(400, 'A foto precisa ter até 5 MB após compressão.');
+    fail(400, 'A foto precisa ter até 3 MB após compressão.');
   }
   const input = Buffer.from(photo, 'base64');
   if (input.length > MAX_PHOTO || input[0] !== 0xff || input[1] !== 0xd8) {
@@ -206,11 +207,7 @@ async function deliver(eventId, itemId, caps, body) {
     fail(400, 'Não conseguimos ler esta foto. Escolha outra imagem.');
   }
   if (jpeg.length > MAX_PHOTO) fail(400, 'Escolha uma imagem menor.');
-  const file = photoBucket().file(`events/${eventId}/${random()}.jpg`);
-  await file.save(jpeg, { resumable: false, metadata: { contentType: 'image/jpeg', cacheControl: 'private, no-store' } });
-  let used = false;
-  try {
-    used = await db.runTransaction(async (tx) => {
+  await db.runTransaction(async (tx) => {
       const [current, reservation, saved] = await tx.getAll(item, pledge, delivery);
       if (saved.exists) return false;
       const data = reservation.data();
@@ -220,26 +217,28 @@ async function deliver(eventId, itemId, caps, body) {
       const unit = current.get(quantity === 1 ? 'unitOne' : 'unit');
       const caption = `${data.name} trouxe ${quantity} ${unit} de ${current.get('name').toLocaleLowerCase('pt-BR')}`;
       tx.create(delivery, { itemId, quantity, caption, createdAt: Date.now() });
-      tx.create(event.collection('photos').doc(deliveryId), { path: file.name });
+      const photoRef = event.collection('photos').doc(deliveryId);
+      const chunkSize = 700 * 1024;
+      const count = Math.ceil(jpeg.length / chunkSize);
+      tx.create(photoRef, { count });
+      for (let i = 0; i < count; i++) {
+        tx.create(photoRef.collection('chunks').doc(String(i)), {
+          bytes: jpeg.subarray(i * chunkSize, (i + 1) * chunkSize),
+        });
+      }
       tx.update(pledge, { delivered: data.delivered + quantity });
       tx.update(item, { delivered: current.get('delivered') + quantity, latest: { id: deliveryId, caption } });
-      return true;
-    });
-  } finally {
-    if (!used) {
-      // Check the saved path before cleanup in case commit acknowledged late.
-      const saved = await event.collection('photos').doc(deliveryId).get().catch(() => null);
-      if (saved && saved.get('path') !== file.name) await file.delete().catch(() => {});
-    }
-  }
+  });
   return { id: deliveryId };
 }
 
-exports.api = onRequest({ region: 'us-central1', maxInstances: 5, concurrency: 20, memory: '512MiB' }, async (req, res) => {
-  res.set('Cache-Control', 'private, no-store');
-  res.set('X-Content-Type-Options', 'nosniff');
+async function handler(req, res) {
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   try {
-    const [events, eventId, kind, itemId, action, extra] = req.path.replace(/^\/api(?=\/)/, '').split('/').filter(Boolean);
+    const url = new URL(req.url, 'http://localhost');
+    const route = req.query?.route || url.searchParams.get('route') || url.pathname;
+    const [events, eventId, kind, itemId, action, extra] = route.replace(/^\/api(?=\/)/, '').split('/').filter(Boolean);
     const method = req.method;
     if (events !== 'events' || extra) fail(404, 'Caminho não encontrado.');
     if (!eventId && method === 'POST') {
@@ -252,8 +251,15 @@ exports.api = onRequest({ region: 'us-central1', maxInstances: 5, concurrency: 2
     if (kind === 'photo' && valid(itemId, idPattern) && method === 'GET' && !action) {
       const photo = (await refs(eventId).event.collection('photos').doc(itemId).get()).data();
       if (!photo) fail(404, 'Foto não encontrada.');
-      const [image] = await photoBucket().file(photo.path).download();
-      res.type('jpeg').send(image);
+      const ref = refs(eventId).event.collection('photos').doc(itemId);
+      const image = photo.path
+        ? (await photoBucket().file(photo.path).download())[0]
+        : Buffer.concat(await Promise.all(Array.from({ length: photo.count }, async (_, i) => {
+          const chunk = await ref.collection('chunks').doc(String(i)).get();
+          return chunk.get('bytes');
+        })));
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.end(image);
       return;
     }
     const c = caps(req);
@@ -284,4 +290,6 @@ exports.api = onRequest({ region: 'us-central1', maxInstances: 5, concurrency: 2
     if (!error.status) console.error(error.code || error.name);
     res.status(error.status || 500).json({ message: error.status ? error.message : 'Não deu para salvar agora. Tente de novo.' });
   }
-});
+}
+exports.handler = handler;
+exports.api = onRequest({ region: 'us-central1', maxInstances: 5, concurrency: 20, memory: '512MiB' }, handler);

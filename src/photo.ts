@@ -1,4 +1,4 @@
-export const MAX_PHOTO = 5 * 1024 * 1024;
+export const MAX_PHOTO = 3 * 1024 * 1024;
 
 export async function preparePhoto(file: File) {
   if (file.size > 50 * 1024 * 1024) throw new Error('Escolha uma foto de até 50 MB para processar.');
@@ -25,7 +25,7 @@ export async function preparePhoto(file: File) {
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
       if (blob && blob.size <= MAX_PHOTO) return blob;
     }
-    throw new Error('A foto ficou acima de 5 MB. Escolha uma imagem menor.');
+    throw new Error('A foto ficou acima de 3 MB. Escolha uma imagem menor.');
   } finally {
     URL.revokeObjectURL(url);
   }
